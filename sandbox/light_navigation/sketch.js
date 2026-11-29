@@ -5,10 +5,10 @@ import { DirectionMode } from './modes/direction.js';
 import { keepScreenOn } from '../utils/wake_lock.js';
 
 const modes = [
-  // new PulseMode(),
-  // new SweepMode('horizontal'),
-  // new SweepMode('vertical'),
-  // new TwinPulseMode(),
+  new PulseMode(),
+  new SweepMode('horizontal'),
+  new SweepMode('vertical'),
+  new TwinPulseMode(),
   new DirectionMode(),
 ];
 

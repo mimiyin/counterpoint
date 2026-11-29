@@ -1,10 +1,9 @@
 import { Mode } from './mode.js';
 
-// Sweep mode: the white screen slides off and back on, easing in and out.
-// 'horizontal': slides right until it's gone, then slides back left to full screen.
-// 'vertical': slides down until it's gone, then slides back up to full screen.
+// Sweep mode: the white screen slides off one side, comes back, then slides off the other side and comes back.
 
-const SWEEP_SECONDS = 4;
+// Seconds to slide off one side and come back. A whole cycle (both sides) takes twice this.
+const SWEEP_SECONDS = 8;
 
 export class SweepMode extends Mode {
   constructor(direction) {
@@ -14,7 +13,7 @@ export class SweepMode extends Mode {
 
   draw() {
     background(0);
-    let p = (1 - cos(TWO_PI * (millis() / 1000) / SWEEP_SECONDS)) / 2;  // 0 -> 1 -> 0
+    let p = 1.15 * sin(TWO_PI * (millis() / 1000) / (2 * SWEEP_SECONDS));
     fill(255);
     if (this.direction === 'horizontal') {
       rect(width / 2 + p * width, height / 2, width, height);

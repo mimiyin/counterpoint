@@ -1,7 +1,9 @@
 html, body {
   margin: 0;
   padding: 0;
-  background: white;
+  background: black;
+  overflow: hidden;
+  overscroll-behavior: none;  /* no bounce that shows the page behind the canvas */
 }
 canvas {
   display: block;
