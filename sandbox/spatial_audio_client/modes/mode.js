@@ -70,6 +70,11 @@ export class Mode {
     return ((towards - this.turnDegrees()) % 360 + 540) % 360 - 180;
   }
 
+  distanceTo(position) {
+    if (!this.listener || !position) return null;
+    return Math.hypot(position.x - this.listener.x, position.z - this.listener.z);
+  }
+
   // A sound source in the latest scene by its id, e.g. 'target', or null
   findSource(id) {
     return (this.scene && this.scene.sources.find((src) => src.id === id)) || null;
@@ -82,7 +87,7 @@ export class Mode {
     let closestDistance = Infinity;
     for (const t of this.scene.trackers) {
       if (t.id === this.listenerId) continue;
-      const distance = Math.hypot(t.x - this.listener.x, t.z - this.listener.z);
+      const distance = this.distanceTo(t);
       if (distance < closestDistance) {
         closest = t;
         closestDistance = distance;
