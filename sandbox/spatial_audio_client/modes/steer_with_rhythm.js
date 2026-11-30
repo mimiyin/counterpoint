@@ -2,6 +2,7 @@ import { Mode } from './mode.js';
 
 // Steer with rhythm mode: beeps in the ear on the target's side, the further the target is round, the faster the beeps.
 // Silent when facing the target, one steady tone when it is directly behind. Not spatial, the ear is the direction.
+// The target is the closest other tracker.
 
 const BEEP_FREQ = 330;
 const BEEP_VOLUME = 0.5;
@@ -32,7 +33,7 @@ export class SteerWithRhythmMode extends Mode {
   }
 
   update() {
-    this.targetOffsetDegrees = this.angleTo(this.findSource('target'));
+    this.targetOffsetDegrees = this.angleTo(this.closestTracker());
     const offset = this.targetOffsetDegrees;
 
     if (offset === null || Math.abs(offset) < SILENT_BELOW_DEG) {

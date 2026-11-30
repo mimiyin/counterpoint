@@ -75,6 +75,22 @@ export class Mode {
     return (this.scene && this.scene.sources.find((src) => src.id === id)) || null;
   }
 
+  closestTracker() {
+    if (!this.listener || !this.scene || !this.scene.trackers) return null;
+
+    let closest = null;
+    let closestDistance = Infinity;
+    for (const t of this.scene.trackers) {
+      if (t.id === this.listenerId) continue;
+      const distance = Math.hypot(t.x - this.listener.x, t.z - this.listener.z);
+      if (distance < closestDistance) {
+        closest = t;
+        closestDistance = distance;
+      }
+    }
+    return closest;
+  }
+
   findListener() {
     const trackers = (this.scene && this.scene.trackers) || [];
     this.listener = (this.listenerId && trackers.find((t) => t.id === this.listenerId)) || null;

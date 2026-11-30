@@ -2,6 +2,7 @@ import { Mode } from './mode.js';
 
 // Steer with volume mode: a steady tone in the ear on the target's side, louder the further the target is to the side.
 // Silent when facing the target. Not spatial, the ear is the direction.
+// The target is the closest other tracker.
 
 const TONE_FREQ = 330;
 const TONE_MAX_VOLUME = 0.5;
@@ -24,7 +25,7 @@ export class SteerWithVolumeMode extends Mode {
   }
 
   update() {
-    this.targetOffsetDegrees = this.angleTo(this.findSource('target'));
+    this.targetOffsetDegrees = this.angleTo(this.closestTracker());
     const offset = this.targetOffsetDegrees;
 
     if (offset === null) {
