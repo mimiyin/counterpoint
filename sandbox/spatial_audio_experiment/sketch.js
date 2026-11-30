@@ -1,4 +1,4 @@
-import { TrackerStore, connectSocket, connectFake, keyboardRoomTracker, WASD_KEYS, IJKL_KEYS, createRoomTransformer, createRoomTransformerFromConfig, metresPerPixelFromConfig, identityTransformer } from '../tracker/index.js';
+import { TrackerStore, connectSocket, connectFake, keyboardRoomTracker, WASD_KEYS, IJKL_KEYS, createRoomTransformer, createRoomTransformerFromConfig, metresPerPixelFromConfig, identityTransformer, turnFrom } from '../tracker/index.js';
 import { io } from '/socket.io/socket.io.esm.min.js';
 
 const COLS = 7;
@@ -21,6 +21,8 @@ let store;
 // Positions are sent in floor metres from the top-left corner of the canvas: x across, z down.
 const FLOOR_WIDTH_M = 7; // real width of the projected floor, in metres; only used without a calibration config
 let metresPerPixel;
+
+let forwardRyByTrackerId = {};
 
 let targetPos = null; // canvas pixels, where the target was last clicked
 let targetPlaying = true;
@@ -53,6 +55,7 @@ function setup() {
   metresPerPixel = USE_FAKE_TRACKERS ? FLOOR_WIDTH_M / width : metresPerPixelFromConfig(config);
 
   socket = io();
+  socket.on('spatial_audio_forward', (forward) => { forwardRyByTrackerId[forward.id] = forward.forwardRy; });
   setInterval(sendSpatialAudioScene, SEND_MS);
 }
 
@@ -130,28 +133,42 @@ function display_grid() {
   pop();
 }
 
-// Every tracker that is still updating: its cell in red, a ring where it is, and its id
+// Every tracker that is still updating: its cell in red, a ring where it is, its id,
+// and, when it sends rotation, a triangle the way it faces with its raw ry and its turn from forward
 function display_trackers() {
   for (const tracker of store.getLiveTrackers()) {
-    const pos = tracker.getPosByAvg(SAMPLE_SIZE);
-    if (!pos) continue;
+    const t = tracker.getTransformationByAvg(SAMPLE_SIZE);
+    if (!t) continue;
 
-    const cell = getCell(pos.x, pos.z);
+    const cell = getCell(t.x, t.z);
 
     push();
     noStroke();
     fill('red');
     rect(cell.x, cell.y, w, h);
-    stroke(255);
-    noFill();
-    ellipse(pos.x, pos.z, DIAM);
-
     fill(255);
-    stroke(0);
-    strokeWeight(3);
+    ellipse(t.x, t.z, DIAM);
+
+    let label = tracker.id;
+    if (t.ry !== undefined) {
+      if (!(tracker.id in forwardRyByTrackerId)) forwardRyByTrackerId[tracker.id] = t.ry;
+      const turn = turnFrom(t.ry, forwardRyByTrackerId[tracker.id]);
+
+      push();
+      translate(t.x, t.z);
+      rotate(turn * PI / 180);
+      noStroke();
+      fill(0, 0, 255);
+      triangle(0, -DIAM * 0.85, -DIAM * 0.2, -DIAM * 0.55, DIAM * 0.2, -DIAM * 0.55);
+      pop();
+
+      label += '\nry ' + Math.round(t.ry) + '°\nturn ' + Math.round(turn) + '°';
+    }
+
+    fill(0);
     textAlign(CENTER, CENTER);
     textSize(16);
-    text(tracker.id, pos.x, pos.z);
+    text(label, t.x, t.z);
     pop();
   }
 }

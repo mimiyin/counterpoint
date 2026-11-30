@@ -24,6 +24,8 @@ const mode = new MODES[MODE]();
 let started = false;
 let warnings = [];
 let latestScene = null;
+let socket;
+let sentForwardRy = null;  // the forward last sent to the controller, so it is only sent again when it changes
 
 // html elements
 let chooser;
@@ -42,7 +44,7 @@ function setup() {
   chooser = createDiv().id('chooser');
   chooserTitle = createElement('h1').parent(chooser);
 
-  const socket = io();
+  socket = io();
   socket.on('spatial_audio_scene', applyScene);
 }
 
@@ -53,12 +55,23 @@ function draw() {
 
 // After the start screen, a tap anywhere sets forward
 function mouseClicked() {
-  if (started) mode.setForward();
+  if (!started) return;
+  mode.setForward();
+  sendForward(true);  // send even if unchanged: a reloaded controller page has forgotten it
+}
+
+// Tell the controller this phone's forward, so it draws the tracker facing the same way the phone hears it
+function sendForward(always = false) {
+  if (mode.forwardRy === null) return;
+  if (!always && mode.forwardRy === sentForwardRy) return;
+  socket.emit('spatial_audio_forward', { id: mode.listenerId, forwardRy: mode.forwardRy });
+  sentForwardRy = mode.forwardRy;
 }
 
 // The tap that chooses a tracker hands it to the mode, which follows it from then on
 function chooseTracker(id) {
   mode.setListener(id, latestScene);
+  sendForward(true);
 
   // Treat the page as media playback, so the iPhone's silent switch does not mute it
   if (navigator.audioSession) navigator.audioSession.type = 'playback';
@@ -92,6 +105,7 @@ function applyScene(s) {
   latestScene = s;
   if (!started) updateChooser((s.trackers || []).map((t) => t.id));
   mode.receiveScene(s);
+  if (started) sendForward();  // the mode sets forward itself when the tracker's first rotation arrives
 }
 
 function render() {

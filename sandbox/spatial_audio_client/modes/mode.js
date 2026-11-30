@@ -1,6 +1,5 @@
-// Which way ry grows when the person turns right: -1 if turning left raises ry (y up, right-handed), 1 if not.
-// Check once with a real tracker: turn right, and the "Turned" number on screen should go up.
-const RY_SIGN = -1;
+// RY_SIGN and the turn calculation live in tracker/rotation.js, shared with spatial_audio_experiment
+import { turnFrom } from '../../tracker/rotation.js';
 
 // What every mode does. A mode listens from one tracker, the one chosen on this phone:
 // its position is where the listener stands, and its rotation is how far the person has turned.
@@ -48,16 +47,10 @@ export class Mode {
     if (this.ry !== null) this.forwardRy = this.ry;
   }
 
-  // How far the listener is turned from forward, -180 to 180 degrees, right is positive.
-  // The raw difference can be anything (350 and -350 both mean turned 10 degrees), so it is folded into -180 to 180:
-  //   % 360   within one turn, but JavaScript keeps the sign, so -359 to 359
-  //   + 540   that is + 360 to make it positive, and + 180 to cancel the - 180 at the end
-  //   % 360   0 to 359
-  //   - 180   -180 to 179
-  // e.g. 350 -> 350 -> 890 -> 170 -> -10 (turned left 10)
+  // How far the listener is turned from forward, -180 to 180 degrees, right is positive
   turnDegrees() {
     if (this.ry === null || this.forwardRy === null) return 0;  // no rotation yet: assume facing forward
-    return ((RY_SIGN * (this.ry - this.forwardRy)) % 360 + 540) % 360 - 180;
+    return turnFrom(this.ry, this.forwardRy);
   }
 
   // Where a position on the floor ({ x, z } in metres) is from where the listener faces, in degrees:

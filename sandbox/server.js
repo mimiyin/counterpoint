@@ -241,6 +241,11 @@ io.on('connection', function (socket) {
   socket.on("spatial_audio_scene", (scene) => {
     socket.broadcast.emit("spatial_audio_scene", scene);
   });
+
+  // Relay a phone's forward ({ id, forwardRy }) back to the controller sketch, so it can draw which way each tracker faces
+  socket.on("spatial_audio_forward", (forward) => {
+    socket.broadcast.emit("spatial_audio_forward", forward);
+  });
 });
 
 // TD channel name -> unified field name. Anything not listed keeps its name.
