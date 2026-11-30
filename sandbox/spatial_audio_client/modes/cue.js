@@ -1,4 +1,4 @@
-import { Mode } from './mode.js';
+import { ResonanceMode } from './resonance_mode.js';
 import { createSpatialSource, placeSourceOnFloor } from '../resonance.js';
 
 // Sound cue mode: near an edge of the floor, a sound plays from the opposite side, drawing the person back in.
@@ -9,7 +9,7 @@ const CUE_DISTANCE_SCALE = 1;     // each close edge pushes the cue away this ma
 const CUE_MIN_DISTANCE_M = 0.3;   // an edge pushes the cue at least this far, a sound on the listener's head has no direction
 const CUE_PULSE_MS = 2000;
 
-export class CueMode extends Mode {
+export class CueMode extends ResonanceMode {
   constructor() {
     super();
     this.cue = null;
@@ -22,6 +22,7 @@ export class CueMode extends Mode {
   }
 
   setup() {
+    super.setup();
     this.cue.playMode('restart');
     this.cue.setVolume(0.5);
 
@@ -29,10 +30,12 @@ export class CueMode extends Mode {
   }
 
   onScene(s) {
-    const offset = cueOffsetFromEdges(s);
+    super.onScene(s);
+    const listener = this.listener;
+    const offset = cueOffsetFromEdges(s, listener);
 
     if (offset) {
-      placeSourceOnFloor(this.cueSource, { x: s.listener.x + offset.x, z: s.listener.z + offset.z });
+      placeSourceOnFloor(this.cueSource, { x: listener.x + offset.x, z: listener.z + offset.z });
     }
     this.setCuePlaying(offset !== null);
   }
@@ -53,10 +56,10 @@ export class CueMode extends Mode {
 }
 
 // Where the cue goes relative to the listener, in metres
-function cueOffsetFromEdges(scene) {
-  if (!scene || !scene.listener) return null;
+function cueOffsetFromEdges(scene, listener) {
+  if (!scene || !listener) return null;
 
-  const { x: listenerX, z: listenerZ } = scene.listener;
+  const { x: listenerX, z: listenerZ } = listener;
   const closeEdges = [
     { distance: listenerX, awayX: 1, awayZ: 0 },                        // left edge: away is to the right
     { distance: scene.floor.width - listenerX, awayX: -1, awayZ: 0 },   // right edge: away is to the left

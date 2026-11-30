@@ -1,5 +1,4 @@
 import { Mode } from './mode.js';
-import { targetOffsetDegrees } from './target_offset.js';
 
 // Steer with volume mode: a steady tone in the ear on the target's side, louder the further the target is to the side.
 // Silent when facing the target. Not spatial, the ear is the direction.
@@ -14,7 +13,6 @@ export class SteerWithVolumeMode extends Mode {
   constructor() {
     super();
     this.tone = null;
-    this.latestScene = null;
     this.targetOffsetDegrees = null;
   }
 
@@ -25,12 +23,8 @@ export class SteerWithVolumeMode extends Mode {
     this.tone.start();
   }
 
-  onScene(s) {
-    this.latestScene = s;
-  }
-
-  update(turnDegrees) {
-    this.targetOffsetDegrees = targetOffsetDegrees(this.latestScene, turnDegrees);
+  update() {
+    this.targetOffsetDegrees = this.angleTo(this.findSource('target'));
     const offset = this.targetOffsetDegrees;
 
     if (offset === null) {

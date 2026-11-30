@@ -24,7 +24,6 @@ let metresPerPixel;
 
 let targetPos = null; // canvas pixels, where the target was last clicked
 let targetPlaying = true;
-let listenerPos = null; // canvas pixels, from the tracker
 
 // The whole spatial audio scene is sent to the server this often, for the participant's phone
 const SEND_MS = 1000 / 30;
@@ -57,19 +56,19 @@ function setup() {
   setInterval(sendSpatialAudioScene, SEND_MS);
 }
 
-// The current state only: where the listener and the sounds are, which sounds are playing, and where every tracker is
+// The current state only: where every tracker is, where the sounds are, and which sounds are playing.
+// Each phone picks its own tracker from trackers and listens from there.
 function sendSpatialAudioScene() {
   socket.emit('spatial_audio_scene', {
     ts: Date.now() / 1000,
     floor: { width: width * metresPerPixel, depth: height * metresPerPixel },
-    listener: listenerPos ? toFloor(listenerPos.x, listenerPos.y) : null,
     sources: targetPos ? [{ id: 'target', ...toFloor(targetPos.x, targetPos.y), playing: targetPlaying }] : [],
     trackers: getAllTrackers(),
   });
 }
 
 // Every tracker that is still updating, so each client can pick its own by id. Averaged over SAMPLE_SIZE readings.
-// x, z: floor metres (as listener). y: height in metres above the calibration origin.
+// x, z: floor metres. y: height in metres above the calibration origin.
 // rx, ry, rz: rotation in degrees as the tracker sends it, or null when it sends none.
 function getAllTrackers() {
   let trackers = [];
@@ -94,21 +93,7 @@ function toFloor(x, y) {
 }
 
 function draw() {
-  updateListener();
   render();
-}
-
-function updateListener() {
-  const tracker = getTracker();
-  const pos = tracker ? tracker.getPosByAvg(SAMPLE_SIZE) : null;
-  if (!pos) return;
-
-  listenerPos = { x: pos.x, y: pos.z };
-}
-
-function getTracker() {
-  const tracker = Object.values(store.getTrackers())[0];
-  return tracker && !tracker.isStale() ? tracker : null;
 }
 
 function render() {

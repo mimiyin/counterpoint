@@ -21,7 +21,6 @@ export class BoundaryMode extends Mode {
     super();
     this.beep = null;
     this.nextBeepAt = 0;
-    this.latestScene = null;
     this.boundaryDistance = null;
   }
 
@@ -32,12 +31,8 @@ export class BoundaryMode extends Mode {
     this.beep.start();
   }
 
-  onScene(s) {
-    this.latestScene = s;
-  }
-
   update() {
-    this.boundaryDistance = distanceToBoundary(this.latestScene);
+    this.boundaryDistance = distanceToBoundary(this.scene, this.listener);
     const d = this.boundaryDistance;
 
     // p5's amp() takes seconds
@@ -58,10 +53,10 @@ export class BoundaryMode extends Mode {
   }
 }
 
-function distanceToBoundary(scene) {
-  if (!scene || !scene.listener) return null;
+function distanceToBoundary(scene, listener) {
+  if (!scene || !listener) return null;
 
-  const { x, z } = scene.listener;
+  const { x, z } = listener;
   const left = x, right = scene.floor.width - x;
   const front = z, back = scene.floor.depth - z;
   return Math.max(0, Math.min(left, right, front, back));

@@ -1,18 +1,16 @@
-import { Mode } from './mode.js';
+import { ResonanceMode } from './resonance_mode.js';
 import { createFrontBackSource, placeSourceOnFloor } from '../resonance.js';
-import { targetOffsetDegrees } from './target_offset.js';
 
 // Bell mode: a bell sounds from the controller's target, in spatial audio
 
 const PULSE_MS = 1500;
 
-export class BellMode extends Mode {
+export class BellMode extends ResonanceMode {
   constructor() {
     super();
     this.bell = null;
     this.bellSource = null;
     this.setFrontness = null;
-    this.latestScene = null;
     this.pulseTimer = null;
   }
 
@@ -21,6 +19,7 @@ export class BellMode extends Mode {
   }
 
   setup() {
+    super.setup();
     this.bell.playMode('restart');
     this.bell.setVolume(0.5);
 
@@ -29,14 +28,15 @@ export class BellMode extends Mode {
     this.setFrontness = setFrontness;
   }
 
-  update(turnDegrees) {
-    const offset = targetOffsetDegrees(this.latestScene, turnDegrees);
+  update() {
+    super.update();
+    const offset = this.angleTo(this.findSource('target'));
     if (offset !== null) this.setFrontness(Math.cos(offset * Math.PI / 180));  // 1 ahead, 0 at the sides, -1 behind
   }
 
   onScene(s) {
-    this.latestScene = s;
-    const sourceData = s.sources.find((src) => src.id === 'target');
+    super.onScene(s);
+    const sourceData = this.findSource('target');
     if (sourceData) {
       placeSourceOnFloor(this.bellSource, sourceData);
     }

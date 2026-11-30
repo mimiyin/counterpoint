@@ -1,5 +1,4 @@
 import { Mode } from './mode.js';
-import { targetOffsetDegrees } from './target_offset.js';
 
 // Steer with pan mode: a steady tone panned by how far the target is round, and louder the further round it is.
 // Silent when facing the target. All in one ear when it is FULL_PAN_AT_DEG or more to that side.
@@ -15,7 +14,6 @@ export class SteerWithPanMode extends Mode {
   constructor() {
     super();
     this.tone = null;
-    this.latestScene = null;
     this.targetOffsetDegrees = null;
   }
 
@@ -26,12 +24,8 @@ export class SteerWithPanMode extends Mode {
     this.tone.start();
   }
 
-  onScene(s) {
-    this.latestScene = s;
-  }
-
-  update(turnDegrees) {
-    this.targetOffsetDegrees = targetOffsetDegrees(this.latestScene, turnDegrees);
+  update() {
+    this.targetOffsetDegrees = this.angleTo(this.findSource('target'));
     const offset = this.targetOffsetDegrees;
 
     if (offset === null) {
