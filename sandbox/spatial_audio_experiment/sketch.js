@@ -1,4 +1,4 @@
-import { TrackerStore, connectSocket, connectFake, keyboardRoomTracker, createRoomTransformer, createRoomTransformerFromConfig, metresPerPixelFromConfig, identityTransformer } from '../tracker/index.js';
+import { TrackerStore, connectSocket, connectFake, keyboardRoomTracker, WASD_KEYS, IJKL_KEYS, createRoomTransformer, createRoomTransformerFromConfig, metresPerPixelFromConfig, identityTransformer } from '../tracker/index.js';
 import { io } from '/socket.io/socket.io.esm.min.js';
 
 const COLS = 7;
@@ -7,6 +7,11 @@ const DIAM = 100;
 let w, h; // cell dimensions
 
 const SAMPLE_SIZE = 15;
+
+// true: two keyboard trackers in canvas pixels, no calibration. false: real trackers through the calibration config.
+const USE_FAKE_TRACKERS = true;
+const FAKE_SPEED = 400; // canvas pixels per second
+
 const VIVE_CONFIG = '../config/grid_vive_calibration_2026-11-06_16-05-09.json';
 
 let config;
@@ -26,7 +31,9 @@ const SEND_MS = 1000 / 30;
 let socket;
 
 function preload() {
-  config = loadJSON(VIVE_CONFIG);
+  if (!USE_FAKE_TRACKERS) {
+    config = loadJSON(VIVE_CONFIG);
+  }
 }
 
 function setup() {
@@ -34,29 +41,51 @@ function setup() {
   w = width / COLS;
   h = height / ROWS;
 
-  store = new TrackerStore(createRoomTransformerFromConfig(config));
-  connectSocket(store);
+  if (USE_FAKE_TRACKERS) {
+    store = new TrackerStore(identityTransformer);
+    const fake1 = keyboardRoomTracker(FAKE_SPEED, 'fake1', { keys: WASD_KEYS, start: { x: width / 2 - 150, z: height / 2 } });
+    const fake2 = keyboardRoomTracker(FAKE_SPEED, 'fake2', { keys: IJKL_KEYS, start: { x: width / 2 + 150, z: height / 2 } });
+    connectFake(store, () => [...fake1(), ...fake2()]);
+  } else {
+    store = new TrackerStore(createRoomTransformerFromConfig(config));
+    connectSocket(store);
+  }
 
-  // A fake tracker moved with the W A S D keys, starting at tracker (0, 0)
-  // With identityTransformer, tracker units are canvas pixels, so the speed is pixels per second
-  // store = new TrackerStore(identityTransformer);
-  // connectFake(store, keyboardRoomTracker(400));
-
-  // From the calibration when there is one, assuming the tracker reports metres
-  metresPerPixel = config ? metresPerPixelFromConfig(config) : FLOOR_WIDTH_M / width;
+  metresPerPixel = USE_FAKE_TRACKERS ? FLOOR_WIDTH_M / width : metresPerPixelFromConfig(config);
 
   socket = io();
   setInterval(sendSpatialAudioScene, SEND_MS);
 }
 
-// The current state only: where the listener and the sounds are, and which sounds are playing
+// The current state only: where the listener and the sounds are, which sounds are playing, and where every tracker is
 function sendSpatialAudioScene() {
   socket.emit('spatial_audio_scene', {
     ts: Date.now() / 1000,
     floor: { width: width * metresPerPixel, depth: height * metresPerPixel },
     listener: listenerPos ? toFloor(listenerPos.x, listenerPos.y) : null,
     sources: targetPos ? [{ id: 'target', ...toFloor(targetPos.x, targetPos.y), playing: targetPlaying }] : [],
+    trackers: getAllTrackers(),
   });
+}
+
+// Every tracker that is still updating, so each client can pick its own by id. Averaged over SAMPLE_SIZE readings.
+// x, z: floor metres (as listener). y: height in metres above the calibration origin.
+// rx, ry, rz: rotation in degrees as the tracker sends it, or null when it sends none.
+function getAllTrackers() {
+  let trackers = [];
+  for (const tracker of store.getLiveTrackers()) {
+    const t = tracker.getTransformationByAvg(SAMPLE_SIZE);
+    if (!t) continue;
+    trackers.push({
+      id: tracker.id,
+      ...toFloor(t.x, t.z),
+      y: t.y * metresPerPixel,
+      rx: t.rx ?? null,
+      ry: t.ry ?? null,
+      rz: t.rz ?? null,
+    });
+  }
+  return trackers;
 }
 
 // Canvas pixels to floor metres
@@ -66,7 +95,6 @@ function toFloor(x, y) {
 
 function draw() {
   updateListener();
-  updateTarget();
   render();
 }
 
@@ -83,24 +111,11 @@ function getTracker() {
   return tracker && !tracker.isStale() ? tracker : null;
 }
 
-function updateTarget() {
-  const target = getTarget();
-  const pos = target ? target.getPosByAvg(SAMPLE_SIZE) : null;
-  if (pos) {
-    targetPos = { x: pos.x, y: pos.z };
-  }
-}
-
-function getTarget() {
-  const tracker = Object.values(store.getTrackers())[1];
-  return tracker && !tracker.isStale() ? tracker : null;
-}
-
 function render() {
   background(255);
 
   display_grid();
-  display_tracker();
+  display_trackers();
   display_target();
 }
 
@@ -130,23 +145,30 @@ function display_grid() {
   pop();
 }
 
-function display_tracker() {
-  const tracker = getTracker();
-  if (!tracker) return;
+// Every tracker that is still updating: its cell in red, a ring where it is, and its id
+function display_trackers() {
+  for (const tracker of store.getLiveTrackers()) {
+    const pos = tracker.getPosByAvg(SAMPLE_SIZE);
+    if (!pos) continue;
 
-  const pos = tracker.getPosByAvg(SAMPLE_SIZE);
-  if (!pos) return;
+    const cell = getCell(pos.x, pos.z);
 
-  const cell = getCell(pos.x, pos.z);
+    push();
+    noStroke();
+    fill('red');
+    rect(cell.x, cell.y, w, h);
+    stroke(255);
+    noFill();
+    ellipse(pos.x, pos.z, DIAM);
 
-  push();
-  noStroke();
-  fill('red');
-  rect(cell.x, cell.y, w, h);
-  stroke(255);
-  noFill();
-  ellipse(pos.x, pos.z, DIAM);
-  pop();
+    fill(255);
+    stroke(0);
+    strokeWeight(3);
+    textAlign(CENTER, CENTER);
+    textSize(16);
+    text(tracker.id, pos.x, pos.z);
+    pop();
+  }
 }
 
 function getCell(x, y) {

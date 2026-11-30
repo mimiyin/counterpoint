@@ -53,4 +53,9 @@ export class TrackerStore {
   getTrackers() {
     return this.trackers;
   }
+
+  // The trackers that are still updating, in the order they were first seen
+  getLiveTrackers() {
+    return Object.values(this.trackers).filter((tracker) => !tracker.isStale());
+  }
 }
