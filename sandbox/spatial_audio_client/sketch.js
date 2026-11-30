@@ -5,16 +5,18 @@ import { CueMode } from './modes/cue.js';
 import { SteerWithVolumeMode } from './modes/steer_with_volume.js';
 import { SteerWithRhythmMode } from './modes/steer_with_rhythm.js';
 import { SteerWithPanMode } from './modes/steer_with_pan.js';
+import { SingMode } from './modes/sing.js';
 import { keepScreenOn } from '../utils/wake_lock.js';
 
 // What the phone plays: uncomment one
 // const MODE = 'bell';
 // const MODE = 'boundary';
 // const MODE = 'cue';
-const MODE = 'steer_with_volume';
+// const MODE = 'steer_with_volume';
 // const MODE = 'steer_with_rhythm';
 // const MODE = 'steer_with_pan';
-const MODES = { bell: BellMode, boundary: BoundaryMode, cue: CueMode, steer_with_volume: SteerWithVolumeMode, steer_with_rhythm: SteerWithRhythmMode, steer_with_pan: SteerWithPanMode };
+const MODE = 'sing';
+const MODES = { bell: BellMode, boundary: BoundaryMode, cue: CueMode, steer_with_volume: SteerWithVolumeMode, steer_with_rhythm: SteerWithRhythmMode, steer_with_pan: SteerWithPanMode, sing: SingMode };
 const mode = new MODES[MODE]();
 
 let started = false;
